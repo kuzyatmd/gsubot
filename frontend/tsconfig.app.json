@@ -5,6 +5,12 @@
     "types": ["vite/client"],
     "allowArbitraryExtensions": true,
 
+    /* Paths */
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+    },
+    
     /* Linting */
     "noUnusedLocals": true,
     "noUnusedParameters": true,
