@@ -3,7 +3,6 @@
 
 import { createApp } from 'vue'
 import { createPinia } from 'pinia';
-import '@/css/style.css';
 import App from '@/vue/App.vue';
 
 const app = createApp(App);

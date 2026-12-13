@@ -15,6 +15,7 @@ export default defineConfig({
   },
   css: {
     preprocessorOptions: {
+      // Maybe needs to be removed as it is not used lol
       scss: {
         additionalData: `@use "@/styles/variables" as *;`,
       },
