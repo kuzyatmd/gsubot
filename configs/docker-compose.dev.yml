@@ -1,0 +1,28 @@
+services:
+  backend:
+    image: airverse/air:latest
+    environment:
+      APP_ENV: dev
+    volumes:
+      - ..:/app
+    # Используем ваш же entrypoint.sh, который при APP_ENV=dev запустит air
+    entrypoint: ["/app/configs/backend/entrypoint.sh"]
+
+  frontend_build:
+    image: node:22-alpine
+    environment:
+      APP_ENV: dev
+    volumes:
+      - ..:/app
+    entrypoint: ["/app/configs/frontend/entrypoint.sh"]
+    # Оставляем сервис работать в фоне (в отличие от prod, где он завершается)
+    restart: unless-stopped
+
+  nginx:
+    volumes:
+      - ./nginx/dev.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      frontend_build:
+        condition: service_started
+      backend:
+        condition: service_healthy

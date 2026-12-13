@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+source "$(dirname "${BASH_SOURCE[0]}")/_base.sh"
+
+# Поддерживает вызовы: ./scripts/logs backend или ./scripts/logs dev backend
+docker compose "${COMPOSE_ARGS[@]}" logs -f --tail=100 "$@"

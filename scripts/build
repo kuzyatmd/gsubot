@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# scripts/build
+
+source "$(dirname "${BASH_SOURCE[0]}")/_base.sh"
+
+echo "=== Building images [$MODE]... ==="
+docker compose "${COMPOSE_ARGS[@]}" build --no-cache "$@"
+echo "=== Build complete. ==="
