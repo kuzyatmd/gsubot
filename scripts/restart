@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# scripts/restart
+
+source "$(dirname "${BASH_SOURCE[0]}")/_base.sh"
+
+echo "=== Restarting services [$MODE]... ==="
+docker compose "${COMPOSE_ARGS[@]}" down
+if [ "$MODE" = "dev" ]; then
+    docker compose "${COMPOSE_ARGS[@]}" up -d "$@"
+else
+    docker compose "${COMPOSE_ARGS[@]}" up -d --build "$@"
+fi
+echo "=== Services are restarted [$MODE]. ==="

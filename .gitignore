@@ -1,0 +1,54 @@
+# .gitignore
+# ==========================================
+# Секреты и локальные конфиги
+# ==========================================
+.env
+*.env
+!configs/.env.example
+
+# ==========================================
+# Backend (Go)
+# ==========================================
+/backend/gsubot
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.out
+/backend/tmp/
+/backend/vendor/
+
+# ==========================================
+# Frontend (Node / Vite / Vue)
+# ==========================================
+node_modules/
+/frontend/dist/
+/frontend/.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+
+# ==========================================
+# Storage и временные файлы данных
+# ==========================================
+# Игнорируем локальные JSON-профили, но оставляем миграции и таблицы факультетов
+/storage/users.json
+# Игнорируем временные файлы блокировки Excel/LibreOffice
+~$*.xlsx
+~$*.xls
+
+# ==========================================
+# IDE, редакторы и ОС (Linux / macOS / Windows)
+# ==========================================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
