@@ -1,12 +1,19 @@
 services:
   backend:
-    image: airverse/air:latest
+    image: golang:1.27-alpine
     environment:
       APP_ENV: dev
+      GOPATH: /go
     volumes:
       - ..:/app
-    # Используем ваш же entrypoint.sh, который при APP_ENV=dev запустит air
-    entrypoint: ["/app/configs/backend/entrypoint.sh"]
+      - go_cache:/go
+    entrypoint: ["sh", "/app/configs/backend/entrypoint.sh"]
+    healthcheck:
+      test: ["CMD", "sh", "/app/configs/backend/healthcheck.sh"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 15s
 
   frontend_build:
     image: node:22-alpine
@@ -14,8 +21,7 @@ services:
       APP_ENV: dev
     volumes:
       - ..:/app
-    entrypoint: ["/app/configs/frontend/entrypoint.sh"]
-    # Оставляем сервис работать в фоне (в отличие от prod, где он завершается)
+    entrypoint: ["sh", "/app/configs/frontend/entrypoint.sh"]
     restart: unless-stopped
 
   nginx:
@@ -26,3 +32,6 @@ services:
         condition: service_started
       backend:
         condition: service_healthy
+
+volumes:
+  go_cache:

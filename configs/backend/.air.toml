@@ -1,0 +1,40 @@
+root = "/app"
+tmp_dir = "/tmp/air"
+
+[build]
+  # Переходим в папку backend и собираем бинарник
+  cmd = "cd /app/backend && go build -o /tmp/air/gsubot ./"
+  
+  # Путь к собранному бинарнику
+  bin = "/tmp/air/gsubot"
+  
+  # Расширения файлов, изменения в которых вызывают пересборку
+  include_ext = ["go", "tpl", "tmpl", "html", "sql"]
+  
+  # Папки, за которыми следить не нужно
+  exclude_dir = ["assets", "tmp", "vendor", "frontend", "storage", "scripts", ".git"]
+  
+  # Игнорируем файлы тестов, чтобы правки в них не перезапускали сервер
+  exclude_regex = ["_test\\.go"]
+  
+  # Задержка перед пересборкой (мс), чтобы не запускать билд при массовом сохранении
+  delay = 500
+  
+  # Останавливать старый процесс, если код не скомпилировался
+  stop_on_error = true
+
+  # Посылать SIGINT перед остановкой для корректного завершения горутин
+  send_interrupt = true
+  kill_delay = "0.5s"
+
+[log]
+  time = false
+
+[color]
+  main = "magenta"
+  watcher = "cyan"
+  build = "yellow"
+  runner = "green"
+
+[misc]
+  clean_on_exit = true
