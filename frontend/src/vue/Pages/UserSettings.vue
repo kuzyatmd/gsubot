@@ -78,9 +78,10 @@ onMounted(() => {
               type="button"
               class="tab-btn"
               :class="{ active: settings.facultySlug === fac.slug }"
+              :title="fac.name"
               @click="settings.setFaculty(fac.slug)"
             >
-              {{ fac.name }}
+              {{ fac.short_name || fac.name }}
             </button>
           </div>
         </div>
