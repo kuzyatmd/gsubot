@@ -1,0 +1,25 @@
+# configs/compose/backend.yml
+services:
+  backend:
+    build:
+      context: ../..
+      dockerfile: backend/Dockerfile
+    container_name: gsubot_backend
+    env_file:
+      - ../.env
+    environment:
+      APP_ENV: prod
+      PORT: 8080
+    entrypoint: ["sh", "/app/configs/backend/entrypoint.sh"]
+    healthcheck:
+      test: ["CMD", "sh", "/app/configs/backend/healthcheck.sh"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 15s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped

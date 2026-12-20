@@ -1,0 +1,17 @@
+// @/css/UpperBar.scss
+@use '@/css/main.scss';
+
+$upperbar-size: 10%;
+#upperbar {
+  position: absolute;
+  // позиция
+  left: 0;
+
+  // размеры
+  width: 100%;
+  height: $upperbar-size;
+  transform: translate(0, 0);
+
+  // цвета
+  background: theme(bg-2);
+}

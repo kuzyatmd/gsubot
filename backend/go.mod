@@ -1,3 +1,3 @@
-module gsu
+module gsubot
 
 go 1.27.4

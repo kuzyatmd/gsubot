@@ -1,17 +1,19 @@
+<!-- @/vue/App.vue -->
 <!-- Main view file, like index.html -->
 <script setup lang="ts">
 import Content from '@/vue/Content.vue'
-import Bar     from '@/vue/Bar.vue'
-import HelloWorld from '@/vue/HelloWorld.vue'
+import UpperBar from '@/vue/UpperBar.vue'
 
 </script>
 
 <template>
   <UpperBar/>
   <Content />
-  <Contacts />
+  <!-- <Contacts /> -->
 </template>
 
-<style lang="sass">
-@use '@/css/theme.scss';
+<style lang="scss">
+gerger
+@use '@/css/main.scss';
+@use '@/css/App.scss';
 </style>

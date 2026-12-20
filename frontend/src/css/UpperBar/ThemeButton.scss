@@ -1,0 +1,27 @@
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 8px; // задаёт размер самой иконки (40 - 8*2 = 24px)
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background-color: transparent;
+  color: theme(text-main);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.1s ease;
+
+  &:hover {
+    border-color: theme(accent);
+    color: theme(accent);
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+}
