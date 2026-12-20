@@ -1,0 +1,19 @@
+// .vscode/settings.json
+{
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+  "editor.detectIndentation": false,
+  "scss.validate": true,
+  "js/ts.experimental.useTsgo": false,
+  // === File Associations ===
+  "files.associations": {
+    "**/configs/compose/*.yml": "dockercompose",
+    "**/configs/docker-compose*.yml": "dockercompose"
+  },
+  // == YAML === : for docker
+  "yaml.customTags": [
+    "!reset scalar",
+    "!override sequence",
+    "!override mapping"
+  ]
+}

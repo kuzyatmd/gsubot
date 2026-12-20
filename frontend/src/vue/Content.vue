@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
 
 </script>
 
 <template>
 
+<div id="content">
+  <button>rhthrht</button>
+</div>
+
 </template>
 
-<style>
-
+<style lang="scss">
+@use '@/css/Content.scss'
 </style>

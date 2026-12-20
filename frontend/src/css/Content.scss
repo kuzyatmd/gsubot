@@ -1,0 +1,18 @@
+@use '@/css/UpperBar.scss' as *;
+@use '@/css/main.scss' as *;
+
+#content {
+  position: absolute;
+
+  // позиция
+  left: 50%;
+  transform: translate(-50%, $upperbar-size);
+  // размеры
+  height: 100%;
+  width: 75%;
+  // отступы
+
+
+  // цвета
+  background: theme(bg-2);
+}

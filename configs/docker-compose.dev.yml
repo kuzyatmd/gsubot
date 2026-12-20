@@ -1,37 +1,42 @@
+# configs/docker-compose.dev.yml
+include:
+  - compose/backend.yml
+  - compose/frontend.yml
+  - compose/nginx.yml
+
 services:
   backend:
     image: golang:1.27-alpine
+    build: !reset null
     environment:
       APP_ENV: dev
-      GOPATH: /go
     volumes:
       - ..:/app
       - go_cache:/go
-    entrypoint: ["sh", "/app/configs/backend/entrypoint.sh"]
-    healthcheck:
-      test: ["CMD", "sh", "/app/configs/backend/healthcheck.sh"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-      start_period: 15s
 
   frontend_build:
     image: node:22-alpine
+    build: !reset null
     environment:
       APP_ENV: dev
+      HOST_PROJECT_ROOT: ${PROJECT_ROOT:-${PWD}}
     volumes:
       - ..:/app
     entrypoint: ["sh", "/app/configs/frontend/entrypoint.sh"]
     restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   nginx:
-    volumes:
+    volumes: !override
       - ./nginx/dev.conf:/etc/nginx/conf.d/default.conf:ro
-    depends_on:
+    depends_on: !override
       frontend_build:
         condition: service_started
       backend:
         condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
 volumes:
   go_cache:

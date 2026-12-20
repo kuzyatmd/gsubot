@@ -1,51 +1,5 @@
-# docker-compose.yml
-services:
-  backend:
-    build:
-      context: ..
-      dockerfile: backend/Dockerfile
-    container_name: gsubot_backend
-    env_file:
-      - .env
-    environment:
-      APP_ENV: prod
-      PORT: 8080
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-    restart: unless-stopped
-
-  frontend_build:
-    build:
-      context: ..
-      dockerfile: frontend/Dockerfile
-    container_name: gsubot_frontend_build
-    environment:
-      APP_ENV: prod
-    volumes:
-      - web_dist:/out
-
-  nginx:
-    image: nginx:alpine
-    container_name: gsu_nginx
-    ports:
-      - "8080:80"
-    volumes:
-      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-      - web_dist:/usr/share/nginx/html:ro
-    depends_on:
-      frontend_build:
-        condition: service_completed_successfully
-      backend:
-        condition: service_healthy
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-    restart: unless-stopped
-
-volumes:
-  web_dist:
+# configs/docker-compose.yml
+include:
+  - compose/backend.yml
+  - compose/frontend.yml
+  - compose/nginx.yml

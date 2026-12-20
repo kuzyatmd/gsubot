@@ -1,0 +1,15 @@
+{
+  "recommendations": [
+    "golang.go",
+    "christian-kohler.path-intellisense",
+    "gencer.html-slim-scss-css-class-completion",
+    "sibiraj-s.vscode-scss-formatter",
+    "mrmlnc.vscode-scss",
+    "ms-vscode.vscode-typescript-next",
+    "Vue.volar",
+    "redhat.vscode-yaml"
+  ],
+  "unwantedRecommendations": [
+    "octref.vetur"
+  ]
+}

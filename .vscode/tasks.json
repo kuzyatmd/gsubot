@@ -1,0 +1,20 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Vite Docker Editor Bridge",
+      "type": "shell",
+      "command": "node -e \"require('http').createServer((q,r)=>{const f=new URL(q.url,'http://x').searchParams.get('f');if(f)require('child_process').execFile('code',['--reuse-window','--goto',f]);r.end('ok')}).listen(39393,'0.0.0.0')\"",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "never",
+        "panel": "dedicated",
+        "showReuseMessage": false
+      },
+      "runOptions": {
+        "runOn": "folderOpen"
+      }
+    }
+  ]
+}

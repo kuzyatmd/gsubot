@@ -1,0 +1,14 @@
+# configs/compose/frontend.yml
+services:
+  frontend_build:
+    build:
+      context: ../..
+      dockerfile: frontend/Dockerfile
+    container_name: gsubot_frontend_build
+    environment:
+      APP_ENV: prod
+    volumes:
+      - web_dist:/out
+
+volumes:
+  web_dist:
