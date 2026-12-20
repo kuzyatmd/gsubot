@@ -1,3 +1,4 @@
+// @/ts/navigation.ts
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 

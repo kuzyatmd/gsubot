@@ -2,7 +2,7 @@
 <!-- Main view file, like index.html -->
 <script setup lang="ts">
 import Content from '@/vue/Content.vue'
-import UpperBar from '@/vue/UpperBar.vue'
+import UpperBar from '@/vue/UpperBar/UpperBar.vue'
 
 </script>
 

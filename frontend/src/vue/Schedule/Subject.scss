@@ -1,0 +1,83 @@
+@use '@/css/main.scss' as *;
+
+.subject-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid theme(border);
+  border-radius: 10px;
+  background-color: theme(bg-2);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+
+  &:hover {
+    border-color: theme(accent);
+  }
+}
+
+.subject-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.subject-time {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .pair-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background-color: rgba(59, 130, 246, 0.16);
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    color: theme(accent);
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .time-text {
+    font-size: 0.85rem;
+    color: theme(text-muted);
+  }
+}
+
+.room-badge {
+  padding: 4px 10px;
+  border: 1px solid theme(border);
+  border-radius: 6px;
+  background-color: theme(bg-3);
+  color: theme(text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.subject-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: theme(text-main);
+}
+
+.subject-teacher {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  color: theme(text-muted);
+
+  .teacher-icon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    opacity: 0.8;
+  }
+}

@@ -1,0 +1,46 @@
+@use '@/css/main.scss' as *;
+
+.day-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  .day-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: theme(text-main);
+  }
+
+  .day-count {
+    padding: 4px 12px;
+    border: 1px solid theme(border);
+    border-radius: 8px;
+    background-color: theme(bg-2);
+    font-size: 0.82rem;
+    color: theme(text-muted);
+  }
+}
+
+.subjects-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.empty-day {
+  padding: 20px;
+  border: 1px solid theme(border);
+  border-radius: 10px;
+  background-color: theme(bg-2);
+  text-align: center;
+  font-size: 0.9rem;
+  color: theme(text-muted);
+}
