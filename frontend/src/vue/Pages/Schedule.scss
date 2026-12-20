@@ -88,3 +88,31 @@
     transform: rotate(360deg);
   }
 }
+
+.schedule-title-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    color: theme(text-main);
+  }
+}
+
+.profile-pill {
+  @include profile-badge();
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+
+  &:hover {
+    background-color: rgba(59, 130, 246, 0.22);
+    border-color: theme(accent);
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
