@@ -13,7 +13,6 @@ import UpperBar from '@/vue/UpperBar.vue'
 </template>
 
 <style lang="scss">
-gerger
 @use '@/css/main.scss';
 @use '@/css/App.scss';
 </style>
