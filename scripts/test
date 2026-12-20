@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# scripts/test
+# Запуск backend-тестов в Docker: локальный Go не нужен.
+set -e
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+IMAGE="${GO_TEST_IMAGE:-golang:1.27}"
+
+echo "=== Running backend tests in Docker [$IMAGE]... ==="
+docker run --rm \
+    -v "$ROOT_DIR/backend:/src" \
+    -v gsubot_go_mod_cache:/go/pkg/mod \
+    -w /src \
+    "$IMAGE" \
+    go test -race ./...
+echo "=== Tests passed. ==="

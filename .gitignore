@@ -31,5 +31,9 @@ logs/
 # Storage и временные файлы данных
 # ==========================================
 /storage/users.json
+/storage/schedules/**
+!/storage/schedules/.gitkeep
+/storage/input/**
+!/storage/input/.gitkeep
 ~$*.xlsx
 ~$*.xls

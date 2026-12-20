@@ -10,6 +10,9 @@ services:
     environment:
       APP_ENV: prod
       PORT: 8080
+      STORAGE_DIR: /app/storage
+    volumes:
+      - ../../storage:/app/storage
     entrypoint: ["sh", "/app/configs/backend/entrypoint.sh"]
     healthcheck:
       test: ["CMD", "sh", "/app/configs/backend/healthcheck.sh"]
