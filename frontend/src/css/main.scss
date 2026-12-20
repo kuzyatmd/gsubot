@@ -3,14 +3,36 @@
 
 $themes: (
   light: (
-    bg-1: #ffffff,
-    bg-2: #f4f4f5,
-    text-primary: #18181b,
+    // Фоны (от основного к приподнятому)
+    bg-1: #f8fafc,          // Основной фон страницы (мягкий светло-серый)
+    bg-2: #ffffff,          // Карточки и блоки контента
+    bg-3: #f1f5f9,          // Шапка (UpperBar) и панели навигации
+    bg-hover: #e2e8f0,      // Состояние наведения на кнопки
+
+    // Текст и иконки
+    text-main: #0f172a,     // Основной текст (глубокий графитовый)
+    text-muted: #64748b,    // Второстепенный текст и подписи
+
+    // Границы и акценты
+    border: #cbd5e1,        // Тонкие разделители и рамки кнопок
+    accent: #2563eb,        // Основной акцент (кнопки, hover, активные элементы)
+    accent-hover: #1d4ed8,  // Акцент при наведении
   ),
   dark: (
-    bg-1: #121212,
-    bg-2: #1e1e1e,
-    text-primary: #ffffff,
+    // Фоны (от глубокого к приподнятому)
+    bg-1: #121212,          // Основной фон страницы
+    bg-2: #1c1c1e,          // Карточки и блоки контента
+    bg-3: #262629,          // Шапка (UpperBar) и панели (чуть светлее фона, чтобы выделяться)
+    bg-hover: #323236,      // Состояние наведения на кнопки
+
+    // Текст и иконки
+    text-main: #f4f4f5,     // Основной текст (чуть мягче чистого белого)
+    text-muted: #a1a1aa,    // Второстепенный текст
+
+    // Границы и акценты
+    border: #3f3f46,        // Тонкие разделители и рамки кнопок
+    accent: #3b82f6,        // Основной акцент (чуть светлее для контраста на тёмном)
+    accent-hover: #60a5fa,  // Акцент при наведении
   ),
 );
 
@@ -21,7 +43,7 @@ $themes: (
 
 // Генерируем CSS-переменные для :root (по умолчанию светлая) и [data-theme="..."]
 :root {
-  background: theme(bg-1);
+  background: theme(bg-2);
   // шрифт
   font-family:
     ui-sans-serif,
@@ -52,16 +74,26 @@ $themes: (
 }
 
 body {
-  background-color: var(--bg-main);
-  color: var(--text-primary);
+  background-color: theme(bg-3);
+  color: theme(text-main);
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.2s, color 0.2s;
+}
+
+html {
+  font-size: 16px; // 1rem = 16px (стандарт браузера)
+}
+
+body {
+  font-size: 1rem; // обычный текст (16px)
+  line-height: 1.5; // комфортный межстрочный интервал
 }
 
 button {
   font-family: inherit;
   cursor: pointer;
   border: none;
+  border-radius: 50px;
   background: none;
   color: inherit;
 }
@@ -71,4 +103,35 @@ svg {
   width: 100%;
   height: 100%;
   flex-shrink: 0;
+}
+
+
+@mixin icon-button($size: 40px, $padding: 8px, $radius: 8px) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: $size;
+  height: $size;
+  padding: $padding;
+  border: 1px solid transparent;
+  border-radius: $radius;
+  background-color: theme(bg-2);
+  color: theme(text-main);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.1s ease;
+
+  &:hover {
+    background-color: theme(bg-hover);
+    border-color: theme(accent);
+    color: theme(accent);
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
 }
