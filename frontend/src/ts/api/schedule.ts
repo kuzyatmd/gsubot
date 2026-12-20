@@ -6,6 +6,7 @@ import type { ScheduleFilter } from '@/vue/Schedule/ScheduleFilter'
 export interface FacultyDTO {
   slug: string
   name: string
+  short_name?: string
   courses: number[]
 }
 
@@ -13,11 +14,14 @@ interface RawPairDTO {
   pair: number
   time: string
   week_type: string // "all" | "upper" | "lower"
+  subgroup?: number
   subject: string
   type?: string
   teacher: string
   room: string
-  subgroup?: number
+  canceled?: boolean
+  cancel_reason?: string
+  override_reason?: string
 }
 
 interface RawScheduleResponse {
@@ -62,7 +66,7 @@ export async function fetchScheduleWeek(
   facultySlug: string,
   filter: ScheduleFilter,
   signal?: AbortSignal
-): Promise<Week> {
+): Promise<{ week: Week; updatedAt: string }> {
   const params = new URLSearchParams({
     faculty: facultySlug,
     group: filter.group,
@@ -76,14 +80,11 @@ export async function fetchScheduleWeek(
 
   const data: RawScheduleResponse = await res.json()
   const rawDays = data.days ?? {}
-
-  // Маппим фильтр недели ('top' -> 'upper', 'bottom' -> 'lower')
   const targetWeek = filter.week === 'top' ? 'upper' : 'lower'
 
   const days = DAYS_ORDER.map(({ key, shortName, fullName }) => {
     const pairs = rawDays[key] ?? []
 
-    // Фильтруем по выбранной неделе и подгруппе
     const filteredPairs = pairs.filter((p) => {
       const weekMatches = p.week_type === 'all' || p.week_type === targetWeek
       const subgroupMatches =
@@ -97,17 +98,19 @@ export async function fetchScheduleWeek(
 
     const subjects = filteredPairs.map(
       (p) =>
-        new Subject(
-          p.pair,
-          p.time,
-          p.room,
-          p.type ? `${p.subject} (${p.type})` : p.subject,
-          p.teacher
-        )
+        new Subject(p.pair, p.time, p.room, p.subject, p.teacher, {
+          type: p.type,
+          canceled: p.canceled,
+          cancelReason: p.cancel_reason,
+          overrideReason: p.override_reason,
+        })
     )
 
     return new Day(shortName, fullName, subjects)
   })
 
-  return new Week(days)
+  return {
+    week: new Week(days),
+    updatedAt: data.updated_at ?? '',
+  }
 }
