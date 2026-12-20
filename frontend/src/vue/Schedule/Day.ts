@@ -1,10 +1,10 @@
-import { Subject } from '@/ts/Schedule/Subject' 
+import { Subject } from '@/vue/Schedule/Subject'
 
 export class Day {
   shortName: string;
   fullName: string;
   subjects: Subject[];
-  
+
   constructor(
     shortName: string,
     fullName: string,

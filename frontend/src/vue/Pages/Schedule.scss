@@ -1,0 +1,90 @@
+@use '@/css/main.scss' as *;
+
+.schedule-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.schedule-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    color: theme(text-main);
+  }
+}
+
+.schedule-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+// Сегментированный переключатель День / Неделя
+.view-switcher {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid theme(border);
+  border-radius: 10px;
+  background-color: theme(bg-2);
+  gap: 2px;
+
+  .switch-btn {
+    padding: 6px 14px;
+    border: none;
+    border-radius: 7px;
+    background-color: transparent;
+    color: theme(text-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      color: theme(text-main);
+    }
+
+    &.active {
+      background-color: theme(bg-3);
+      color: theme(text-main);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+  }
+}
+
+.refresh-btn {
+  @include icon-button();
+
+  &.spinning svg {
+    animation: spin 0.8s linear infinite;
+  }
+}
+
+.state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid theme(border);
+  border-radius: 12px;
+  background-color: theme(bg-2);
+  color: theme(text-muted);
+  text-align: center;
+
+  &.error {
+    color: #ef4444;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,0 +1,267 @@
+@use '@/css/main.scss' as *;
+
+.user-settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.group-selector-card {
+  border: 1px solid theme(border);
+  border-radius: 14px;
+  background-color: theme(bg-2);
+  overflow: hidden;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    background-color: theme(bg-hover);
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: theme(text-main);
+
+    .header-icon {
+      width: 20px;
+      height: 20px;
+      color: theme(accent);
+      flex-shrink: 0;
+    }
+
+    h3 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .summary-badge {
+    padding: 5px 12px;
+    border-radius: 8px;
+    background-color: rgba(59, 130, 246, 0.14);
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    font-size: 0.85rem;
+    color: theme(text-muted);
+
+    strong {
+      color: theme(accent);
+      font-weight: 600;
+    }
+  }
+
+  .chevron-icon {
+    width: 18px;
+    height: 18px;
+    color: theme(text-muted);
+    transition: transform 0.2s ease;
+
+    &.collapsed {
+      transform: rotate(180deg);
+    }
+  }
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.filter-row {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 20px;
+  border-top: 1px solid theme(border);
+
+  @media (max-width: 680px) {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+.row-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: theme(text-muted);
+
+  .row-icon {
+    width: 17px;
+    height: 17px;
+    opacity: 0.75;
+    flex-shrink: 0;
+  }
+}
+
+// Ряд табов (Факультет / Курс)
+.tabs-group {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+
+  .tab-btn {
+    padding: 9px 12px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background-color: transparent;
+    color: theme(text-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background-color: theme(bg-hover);
+      color: theme(text-main);
+    }
+
+    &.active {
+      background-color: rgba(59, 130, 246, 0.14);
+      border-color: rgba(59, 130, 246, 0.4);
+      color: theme(accent);
+      font-weight: 600;
+    }
+  }
+}
+
+// Чипсы групп (с переносом на новую строку)
+.chips-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  .chip-btn {
+    padding: 7px 14px;
+    border: 1px solid theme(border);
+    border-radius: 9px;
+    background-color: theme(bg-3);
+    color: theme(text-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      border-color: theme(accent);
+      color: theme(text-main);
+    }
+
+    &.active {
+      background-color: rgba(59, 130, 246, 0.16);
+      border-color: theme(accent);
+      color: theme(accent);
+      font-weight: 600;
+    }
+  }
+}
+
+// Сегментированный переключатель подгруппы (1 / 2 / Вся группа)
+.segmented-control {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 3px;
+  border: 1px solid theme(border);
+  border-radius: 10px;
+  background-color: theme(bg-3);
+
+  .seg-btn {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 7px;
+    background-color: transparent;
+    color: theme(text-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      color: theme(text-main);
+    }
+
+    &.active {
+      background-color: theme(bg-2);
+      color: theme(text-main);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    }
+  }
+}
+
+// Переключатель недели (Над чертой / Под чертой)
+.week-control {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+
+  .week-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border: 1px solid theme(border);
+    border-radius: 10px;
+    background-color: theme(bg-3);
+    color: theme(text-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+
+      &.blue {
+        background-color: #3b82f6;
+        box-shadow: 0 0 6px rgba(59, 130, 246, 0.6);
+      }
+
+      &.red {
+        background-color: #ef4444;
+        box-shadow: 0 0 6px rgba(239, 68, 68, 0.6);
+      }
+    }
+
+    &:hover {
+      color: theme(text-main);
+    }
+
+    &.active-top {
+      background-color: rgba(59, 130, 246, 0.14);
+      border-color: rgba(59, 130, 246, 0.5);
+      color: theme(accent);
+      font-weight: 600;
+    }
+
+    &.active-bottom {
+      background-color: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #f87171;
+      font-weight: 600;
+    }
+  }
+}
