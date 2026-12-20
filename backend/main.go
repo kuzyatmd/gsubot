@@ -11,14 +11,19 @@ import (
 	"syscall"
 
 	"gsubot/api"
-	"gsubot/schedule"
+	"gsubot/internal/schedule/repo"
+	schedsync "gsubot/internal/schedule/sync"
 )
 
 func main() {
 	initLogger()
 
-	updateFlag := flag.Bool("update", false, "force schedule parsing before serving")
-	onceFlag := flag.Bool("once", false, "parse schedules and exit")
+	if len(os.Args) > 1 && os.Args[1] == "sync" {
+		os.Exit(runSync(os.Args[2:]))
+	}
+
+	updateFlag := flag.Bool("update", false, "force schedule sync before serving")
+	onceFlag := flag.Bool("once", false, "sync schedules and exit")
 	flag.Parse()
 
 	port := os.Getenv("PORT")
@@ -27,16 +32,21 @@ func main() {
 	}
 
 	storageDir := resolveStorageDir()
-	store := schedule.NewStore(storageDir)
+	store := repo.NewStore(storageDir)
+	if err := store.OpenDB(); err != nil {
+		slog.Error("failed to open schedule db", "error", err)
+		os.Exit(1)
+	}
+	defer store.Close()
 	if err := store.Load(); err != nil {
 		slog.Error("failed to load schedule storage", "error", err)
 	}
 
-	updater := schedule.NewUpdater(store, storageDir, slog.Default())
-	if *onceFlag || *updateFlag || updater.NeedsUpdate() {
-		slog.Info("starting schedule update", "storage", storageDir)
-		if err := updater.Run(); err != nil {
-			slog.Error("schedule update failed", "error", err)
+	syncer := schedsync.NewSyncer(store, storageDir, slog.Default())
+	if *onceFlag || *updateFlag || syncer.NeedsUpdate() {
+		slog.Info("starting schedule sync", "storage", storageDir)
+		if err := syncer.Run(); err != nil {
+			slog.Error("schedule sync failed", "error", err)
 			if *onceFlag {
 				os.Exit(1)
 			}
@@ -48,12 +58,12 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	schedule.StartScheduler(ctx, updater, schedule.ParseUpdateInterval(), slog.Default())
+	schedsync.StartScheduler(ctx, syncer, schedsync.ParseUpdateInterval(), slog.Default())
 
 	srv := &api.Server{
-		Store:   store,
-		Updater: updater,
-		Token:   os.Getenv("SCHEDULE_UPDATE_TOKEN"),
+		Store:  store,
+		Syncer: syncer,
+		Token:  os.Getenv("SCHEDULE_UPDATE_TOKEN"),
 	}
 	mux := initMux(srv)
 
@@ -70,6 +80,32 @@ func main() {
 	}
 }
 
+func runSync(args []string) int {
+	fs := flag.NewFlagSet("sync", flag.ContinueOnError)
+	parseFlag := fs.Bool("parse", false, "rebuild master.yaml from xlsx workbooks")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	storageDir := resolveStorageDir()
+	store := repo.NewStore(storageDir)
+	if err := store.OpenDB(); err != nil {
+		slog.Error("failed to open schedule db", "error", err)
+		return 1
+	}
+	defer store.Close()
+	if err := store.Load(); err != nil {
+		slog.Error("failed to load schedule storage", "error", err)
+	}
+	syncer := schedsync.NewSyncer(store, storageDir, slog.Default())
+	result, err := syncer.Sync(schedsync.Options{ParseMaster: *parseFlag})
+	if err != nil {
+		slog.Error("schedule sync failed", "error", err)
+		return 1
+	}
+	slog.Info("schedule sync finished", "groups", len(result.Groups), "changes", len(result.Changes), "initial", result.Initial)
+	return 0
+}
+
 func initLogger() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 }
@@ -82,6 +118,7 @@ func initMux(srv *api.Server) *http.ServeMux {
 	mux.HandleFunc("GET /api/v1/groups", srv.Groups)
 	mux.HandleFunc("GET /api/v1/schedule", srv.Schedule)
 	mux.HandleFunc("POST /api/v1/internal/update", srv.Update)
+	mux.HandleFunc("POST /api/v1/admin/sync", srv.Sync)
 	return mux
 }
 

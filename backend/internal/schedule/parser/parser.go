@@ -1,4 +1,4 @@
-package schedule
+package parser
 
 import (
 	"fmt"
@@ -7,11 +7,13 @@ import (
 	"strings"
 
 	"github.com/xuri/excelize/v2"
+
+	"gsubot/internal/schedule"
 )
 
 // ParseFile parses a faculty workbook into normalized group schedules.
 // Broken files return an error; the caller decides whether to skip them.
-func ParseFile(path, facultyHint string, log *slog.Logger) ([]GroupSchedule, error) {
+func ParseFile(path, facultyHint string, log *slog.Logger) ([]schedule.GroupSchedule, error) {
 	if log == nil {
 		log = slog.Default()
 	}
@@ -26,14 +28,14 @@ func ParseFile(path, facultyHint string, log *slog.Logger) ([]GroupSchedule, err
 	}
 }
 
-func parseXLSX(path, facultyHint string, log *slog.Logger) ([]GroupSchedule, error) {
+func parseXLSX(path, facultyHint string, log *slog.Logger) ([]schedule.GroupSchedule, error) {
 	f, err := excelize.OpenFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("open xlsx: %w", err)
 	}
 	defer func() { _ = f.Close() }()
 
-	var out []GroupSchedule
+	var out []schedule.GroupSchedule
 	seen := map[string]struct{}{}
 	for _, sheet := range f.GetSheetList() {
 		visible, err := f.GetSheetVisible(sheet)
@@ -54,7 +56,7 @@ func parseXLSX(path, facultyHint string, log *slog.Logger) ([]GroupSchedule, err
 			continue
 		}
 		for _, g := range groups {
-			key := g.FacultySlug + "/" + Slug(g.Group)
+			key := g.FacultySlug + "/" + schedule.Slug(g.Group)
 			if _, ok := seen[key]; ok {
 				continue
 			}
@@ -74,7 +76,7 @@ type groupCol struct {
 	C1, C2 int
 }
 
-func parseSheet(f *excelize.File, sheet, facultyHint string, log *slog.Logger) ([]GroupSchedule, error) {
+func parseSheet(f *excelize.File, sheet, facultyHint string, log *slog.Logger) ([]schedule.GroupSchedule, error) {
 	g, err := loadSheetGrid(f, sheet)
 	if err != nil {
 		return nil, err
@@ -84,21 +86,21 @@ func parseSheet(f *excelize.File, sheet, facultyHint string, log *slog.Logger) (
 	}
 
 	facultyText := collectFacultyText(g)
-	info := lookupFaculty(facultyText, facultyHint)
+	info := schedule.LookupFaculty(facultyText, facultyHint)
 
 	headerRow, groups := findGroups(g)
 	if headerRow == 0 || len(groups) == 0 {
 		return nil, fmt.Errorf("group header row not found")
 	}
 
-	byGroup := make(map[string]*GroupSchedule, len(groups))
+	byGroup := make(map[string]*schedule.GroupSchedule, len(groups))
 	order := make([]string, 0, len(groups))
 	for _, gc := range groups {
 		course := gc.Course
 		if course == 0 {
 			course = courseFromGroup(gc.Name)
 		}
-		byGroup[gc.Name] = &GroupSchedule{
+		byGroup[gc.Name] = &schedule.GroupSchedule{
 			Faculty:     info.Full,
 			FacultySlug: info.Slug,
 			Course:      course,
@@ -164,15 +166,15 @@ func parseSheet(f *excelize.File, sheet, facultyHint string, log *slog.Logger) (
 			lessons := extractPairLessons(g, gc, pairStart, pairEnd, pairNum, pairTime, log, sheet)
 			sched := byGroup[gc.Name]
 			for _, lesson := range lessons {
-				sched.Days.append(currentDay, lesson)
+				appendDay(&sched.Days, currentDay, lesson)
 			}
 		}
 	}
 
-	out := make([]GroupSchedule, 0, len(order))
+	out := make([]schedule.GroupSchedule, 0, len(order))
 	for _, name := range order {
 		sched := byGroup[name]
-		if sched.Days.empty() {
+		if daysEmpty(sched.Days) {
 			log.Warn("group has no lessons", "sheet", sheet, "group", name)
 		}
 		out = append(out, *sched)
@@ -274,7 +276,7 @@ func isSignatureRow(g *grid, r int) bool {
 	return false
 }
 
-func extractPairLessons(g *grid, gc groupCol, pairStart, pairEnd, pairNum int, pairTime string, log *slog.Logger, sheet string) []Lesson {
+func extractPairLessons(g *grid, gc groupCol, pairStart, pairEnd, pairNum int, pairTime string, log *slog.Logger, sheet string) []schedule.Lesson {
 	type slot struct {
 		c1, c2   int
 		subgroup int
@@ -302,7 +304,7 @@ func extractPairLessons(g *grid, gc groupCol, pairStart, pairEnd, pairNum int, p
 		slots = append(slots, slot{c1: gc.C1, c2: gc.C1, subgroup: 0})
 	}
 
-	var lessons []Lesson
+	var lessons []schedule.Lesson
 	for _, sl := range slots {
 		upperRaw := slotText(g, pairStart, sl.c1, sl.c2)
 		lowerRaw := ""
@@ -379,15 +381,28 @@ func sameLesson(a, b parsedCell) bool {
 	return a.Subject == b.Subject && a.Teacher == b.Teacher && a.Room == b.Room
 }
 
-func toLesson(pair int, clock, week string, cell parsedCell, subgroup int) Lesson {
-	return Lesson{
+func toLesson(pair int, clock, week string, cell parsedCell, subgroup int) schedule.Lesson {
+	return schedule.Lesson{
 		Pair:     pair,
 		Time:     clock,
 		WeekType: week,
 		Subject:  cell.Subject,
-		Type:     cell.Type,
+		Type:     schedule.NormalizeLessonType(cell.Type),
 		Teacher:  cell.Teacher,
 		Room:     cell.Room,
 		Subgroup: subgroup,
 	}
+}
+
+func appendDay(d *schedule.Days, day string, lesson schedule.Lesson) {
+	d.Set(day, append(d.Get(day), lesson))
+}
+
+func daysEmpty(d schedule.Days) bool {
+	for _, day := range schedule.ValidDays {
+		if len(d.Get(day)) > 0 {
+			return false
+		}
+	}
+	return true
 }

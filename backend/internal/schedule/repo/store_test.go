@@ -1,29 +1,31 @@
-package schedule
+package repo
 
 import (
 	"os"
 	"path/filepath"
 	"sync"
 	"testing"
+
+	"gsubot/internal/schedule"
 )
 
 func TestStoreAtomicReplaceAndLookup(t *testing.T) {
 	dir := t.TempDir()
 	store := NewStore(dir)
-	item := GroupSchedule{
+	item := schedule.GroupSchedule{
 		Faculty:     "Факультет математики и технологий программирования",
 		FacultySlug: "fmtp",
 		Course:      2,
 		Group:       "ПО-21",
-		Days: Days{
-			Monday: []Lesson{{
+		Days: schedule.Days{
+			Monday: []schedule.Lesson{{
 				Pair: 1, Time: "09:00-10:35", WeekType: "all",
-				Subject: "Алгоритмы и структуры данных", Type: "Лекция",
+				Subject: "Алгоритмы и структуры данных", Type: "лк",
 				Teacher: "Иванов И.И.", Room: "4-205",
 			}},
 		},
 	}
-	if err := store.Replace([]GroupSchedule{item}); err != nil {
+	if err := store.Replace([]schedule.GroupSchedule{item}); err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, "schedules", "fmtp", "po-21.yaml")
@@ -52,19 +54,55 @@ func TestStoreAtomicReplaceAndLookup(t *testing.T) {
 	}
 }
 
-func TestStoreConcurrentReadWrite(t *testing.T) {
+func TestStoreDBFallback(t *testing.T) {
 	dir := t.TempDir()
 	store := NewStore(dir)
-	base := GroupSchedule{
+	if err := store.OpenDB(); err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	item := schedule.GroupSchedule{
 		Faculty:     "Факультет математики и технологий программирования",
 		FacultySlug: "fmtp",
 		Course:      2,
 		Group:       "ПО-21",
-		Days: Days{
-			Monday: []Lesson{{Pair: 1, Time: "09:00-10:35", WeekType: "all", Subject: "Матан"}},
+		Days: schedule.Days{
+			Monday: []schedule.Lesson{{Pair: 1, WeekType: "all", Subject: "Матан"}},
 		},
 	}
-	if err := store.Replace([]GroupSchedule{base}); err != nil {
+	if err := store.Replace([]schedule.GroupSchedule{item}); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(filepath.Join(dir, "schedules")); err != nil {
+		t.Fatal(err)
+	}
+	loaded := NewStore(dir)
+	if err := loaded.OpenDB(); err != nil {
+		t.Fatal(err)
+	}
+	defer loaded.Close()
+	if err := loaded.Load(); err != nil {
+		t.Fatal(err)
+	}
+	got, ok := loaded.Schedule("fmtp", "ПО-21")
+	if !ok || got.Group != "ПО-21" {
+		t.Fatalf("db fallback failed: %+v ok=%v", got, ok)
+	}
+}
+
+func TestStoreConcurrentReadWrite(t *testing.T) {
+	dir := t.TempDir()
+	store := NewStore(dir)
+	base := schedule.GroupSchedule{
+		Faculty:     "Факультет математики и технологий программирования",
+		FacultySlug: "fmtp",
+		Course:      2,
+		Group:       "ПО-21",
+		Days: schedule.Days{
+			Monday: []schedule.Lesson{{Pair: 1, Time: "09:00-10:35", WeekType: "all", Subject: "Матан"}},
+		},
+	}
+	if err := store.Replace([]schedule.GroupSchedule{base}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -89,8 +127,10 @@ func TestStoreConcurrentReadWrite(t *testing.T) {
 		defer wg.Done()
 		for j := 0; j < 20; j++ {
 			item := base
-			item.Days.Monday[0].Subject = "Матан"
-			if err := store.Replace([]GroupSchedule{item}); err != nil {
+			monday := append([]schedule.Lesson(nil), base.Days.Monday...)
+			monday[0].Subject = "Матан"
+			item.Days.Monday = monday
+			if err := store.Replace([]schedule.GroupSchedule{item}); err != nil {
 				errCh <- err
 				return
 			}

@@ -1,4 +1,4 @@
-package schedule
+package parser
 
 import (
 	"fmt"
@@ -50,8 +50,14 @@ func LoadSources() []Source {
 	return out
 }
 
+// Workbook is a local Excel file ready to be parsed.
+type Workbook struct {
+	Path        string
+	FacultyHint string
+}
+
 // CollectWorkbooks downloads remote sources and lists local Excel files.
-func CollectWorkbooks(inputDir string, sources []Source, log *slog.Logger) ([]workbookRef, error) {
+func CollectWorkbooks(inputDir string, sources []Source, log *slog.Logger) ([]Workbook, error) {
 	if log == nil {
 		log = slog.Default()
 	}
@@ -60,7 +66,7 @@ func CollectWorkbooks(inputDir string, sources []Source, log *slog.Logger) ([]wo
 	}
 
 	client := &http.Client{Timeout: 45 * time.Second}
-	var refs []workbookRef
+	var refs []Workbook
 
 	for _, src := range sources {
 		if strings.TrimSpace(src.URL) == "" {
@@ -82,12 +88,7 @@ func CollectWorkbooks(inputDir string, sources []Source, log *slog.Logger) ([]wo
 	return uniqueWorkbooks(refs), nil
 }
 
-type workbookRef struct {
-	Path        string
-	FacultyHint string
-}
-
-func listLocalWorkbooks(dir string) ([]workbookRef, error) {
+func listLocalWorkbooks(dir string) ([]Workbook, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -95,7 +96,7 @@ func listLocalWorkbooks(dir string) ([]workbookRef, error) {
 		}
 		return nil, err
 	}
-	var out []workbookRef
+	var out []Workbook
 	for _, e := range entries {
 		if e.IsDir() {
 			continue
@@ -109,13 +110,13 @@ func listLocalWorkbooks(dir string) ([]workbookRef, error) {
 			continue
 		}
 		hint := strings.TrimSuffix(name, filepath.Ext(name))
-		out = append(out, workbookRef{Path: filepath.Join(dir, name), FacultyHint: hint})
+		out = append(out, Workbook{Path: filepath.Join(dir, name), FacultyHint: hint})
 	}
 	return out, nil
 }
 
-func uniqueWorkbooks(in []workbookRef) []workbookRef {
-	seen := map[string]workbookRef{}
+func uniqueWorkbooks(in []Workbook) []Workbook {
+	seen := map[string]Workbook{}
 	order := []string{}
 	for _, w := range in {
 		abs, err := filepath.Abs(w.Path)
@@ -131,14 +132,14 @@ func uniqueWorkbooks(in []workbookRef) []workbookRef {
 		seen[abs] = w
 		order = append(order, abs)
 	}
-	out := make([]workbookRef, 0, len(order))
+	out := make([]Workbook, 0, len(order))
 	for _, k := range order {
 		out = append(out, seen[k])
 	}
 	return out
 }
 
-func downloadSource(client *http.Client, inputDir string, src Source, log *slog.Logger) ([]workbookRef, error) {
+func downloadSource(client *http.Client, inputDir string, src Source, log *slog.Logger) ([]Workbook, error) {
 	u := strings.TrimSpace(src.URL)
 	if m := driveFolderRe.FindStringSubmatch(u); m != nil {
 		return downloadDriveFolder(client, inputDir, m[1], src.FacultyHint, log)
@@ -148,16 +149,16 @@ func downloadSource(client *http.Client, inputDir string, src Source, log *slog.
 		if err != nil {
 			return nil, err
 		}
-		return []workbookRef{{Path: path, FacultyHint: src.FacultyHint}}, nil
+		return []Workbook{{Path: path, FacultyHint: src.FacultyHint}}, nil
 	}
 	path, err := downloadURL(client, inputDir, u, src.FacultyHint)
 	if err != nil {
 		return nil, err
 	}
-	return []workbookRef{{Path: path, FacultyHint: src.FacultyHint}}, nil
+	return []Workbook{{Path: path, FacultyHint: src.FacultyHint}}, nil
 }
 
-func downloadDriveFolder(client *http.Client, inputDir, folderID, hint string, log *slog.Logger) ([]workbookRef, error) {
+func downloadDriveFolder(client *http.Client, inputDir, folderID, hint string, log *slog.Logger) ([]Workbook, error) {
 	listURL := "https://drive.google.com/embeddedfolderview?id=" + url.QueryEscape(folderID) + "#list"
 	req, err := http.NewRequest(http.MethodGet, listURL, nil)
 	if err != nil {
@@ -183,7 +184,7 @@ func downloadDriveFolder(client *http.Client, inputDir, folderID, hint string, l
 		return nil, fmt.Errorf("no files found in drive folder %s", folderID)
 	}
 
-	var out []workbookRef
+	var out []Workbook
 	for i, idm := range ids {
 		name := "schedule.xlsx"
 		if i < len(titles) {
@@ -203,7 +204,7 @@ func downloadDriveFolder(client *http.Client, inputDir, folderID, hint string, l
 		if fileHint == "" {
 			fileHint = strings.TrimSuffix(name, filepath.Ext(name))
 		}
-		out = append(out, workbookRef{Path: path, FacultyHint: fileHint})
+		out = append(out, Workbook{Path: path, FacultyHint: fileHint})
 	}
 	if len(out) == 0 {
 		return nil, fmt.Errorf("drive folder %s has no excel files", folderID)

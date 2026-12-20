@@ -5,14 +5,15 @@ import (
 	"strconv"
 	"strings"
 
-	"gsubot/schedule"
+	"gsubot/internal/schedule/repo"
+	schedsync "gsubot/internal/schedule/sync"
 )
 
-// Server serves normalized schedule data from the YAML store.
+// Server serves normalized schedule data from the YAML/DB store.
 type Server struct {
-	Store   *schedule.Store
-	Updater *schedule.Updater
-	Token   string
+	Store  *repo.Store
+	Syncer *schedsync.Syncer
+	Token  string
 }
 
 func (s *Server) Health(w http.ResponseWriter, r *http.Request) {
@@ -58,15 +59,33 @@ func (s *Server) Schedule(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) Update(w http.ResponseWriter, r *http.Request) {
+	s.Sync(w, r)
+}
+
+func (s *Server) Sync(w http.ResponseWriter, r *http.Request) {
 	if s.Token == "" || !authorized(r, s.Token) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden"})
 		return
 	}
-	if err := s.Updater.Run(); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "update failed"})
+	if s.Syncer == nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "sync is not configured"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"status": "updated"})
+	parseMaster := r.URL.Query().Get("parse") == "1" || r.URL.Query().Get("parse") == "true"
+	result, err := s.Syncer.Sync(schedsync.Options{ParseMaster: parseMaster})
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{
+			"error":   "sync failed",
+			"details": err.Error(),
+		})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status":  "updated",
+		"groups":  len(result.Groups),
+		"changes": len(result.Changes),
+		"initial": result.Initial,
+	})
 }
 
 func authorized(r *http.Request, token string) bool {
