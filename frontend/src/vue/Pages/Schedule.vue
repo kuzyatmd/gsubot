@@ -1,7 +1,13 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import RefreshIcon from '@/svg/refresh-cw.svg'
 import { useSchedulePage } from '@/vue/Pages/Schedule'
+import { useUserSettingsStore } from '@/ts/storage/userSettings'
+import { useNavigationStore } from '@/ts/navigation'
 import Week from '@/vue/Schedule/Week.vue'
+
+const settings = useUserSettingsStore()
+const nav = useNavigationStore()
 
 const {
   weekData,
@@ -13,12 +19,30 @@ const {
   selectDay,
   loadSchedule,
 } = useSchedulePage()
+
+const subgroupShort = computed(() => {
+  if (settings.subgroup === '1') return '1 п/г'
+  if (settings.subgroup === '2') return '2 п/г'
+  return 'вся гр.'
+})
 </script>
 
 <template>
   <div class="schedule-page">
     <header class="schedule-header">
-      <h2>Расписание</h2>
+      <div class="schedule-title-group">
+        <h2>Расписание</h2>
+
+        <button
+          v-if="settings.group"
+          type="button"
+          class="profile-pill"
+          title="Перейти к настройкам профиля"
+          @click="nav.setPage('settings')"
+        >
+          <strong>{{ settings.group }}</strong> · {{ settings.course }} курс · {{ subgroupShort }}
+        </button>
+      </div>
 
       <div class="schedule-controls">
         <!-- Переключатель День / Неделя -->
@@ -48,7 +72,7 @@ const {
           :disabled="isLoading"
           aria-label="Обновить расписание"
           title="Обновить"
-          @click="loadSchedule"
+          @click="loadSchedule(true)"
         >
           <RefreshIcon />
         </button>
@@ -59,7 +83,7 @@ const {
 
     <div v-else-if="error" class="state-box error">
       <p>{{ error }}</p>
-      <button type="button" class="refresh-btn" aria-label="Повторить" @click="loadSchedule">
+      <button type="button" class="refresh-btn" aria-label="Повторить" @click="loadSchedule(true)">
         <RefreshIcon />
       </button>
     </div>

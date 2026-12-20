@@ -1,61 +1,113 @@
 import { Subject } from '@/vue/Schedule/Subject'
 import { Day } from '@/vue/Schedule/Day'
 import { Week } from '@/vue/Schedule/Week'
+import type { ScheduleFilter } from '@/vue/Schedule/ScheduleFilter'
 
-interface RawLessonDTO {
-  pair_number: number
-  room: string
-  subgroup: number
-  subject: string
-  teacher: string
+export interface FacultyDTO {
+  slug: string
+  name: string
+  courses: number[]
+}
+
+interface RawPairDTO {
+  pair: number
   time: string
-  week: string
+  week_type: string // "all" | "upper" | "lower"
+  subject: string
+  type?: string
+  teacher: string
+  room: string
+  subgroup?: number
 }
 
 interface RawScheduleResponse {
-  lessons: RawLessonDTO[]
+  faculty: string
+  faculty_slug: string
+  course: number
+  group: string
+  updated_at: string
+  days: Record<string, RawPairDTO[]>
 }
 
-function getTodayDayMeta(): { shortName: string; fullName: string } {
-  const days = [
-    { shortName: 'Вс', fullName: 'Воскресенье' },
-    { shortName: 'Пн', fullName: 'Понедельник' },
-    { shortName: 'Вт', fullName: 'Вторник' },
-    { shortName: 'Ср', fullName: 'Среда' },
-    { shortName: 'Чт', fullName: 'Четверг' },
-    { shortName: 'Пт', fullName: 'Пятница' },
-    { shortName: 'Сб', fullName: 'Суббота' },
-  ]
-  return days[new Date().getDay()]
+const DAYS_ORDER: { key: string; shortName: string; fullName: string }[] = [
+  { key: 'monday', shortName: 'Пн', fullName: 'Понедельник' },
+  { key: 'tuesday', shortName: 'Вт', fullName: 'Вторник' },
+  { key: 'wednesday', shortName: 'Ср', fullName: 'Среда' },
+  { key: 'thursday', shortName: 'Чт', fullName: 'Четверг' },
+  { key: 'friday', shortName: 'Пт', fullName: 'Пятница' },
+  { key: 'saturday', shortName: 'Сб', fullName: 'Суббота' },
+]
+
+export async function fetchFaculties(signal?: AbortSignal): Promise<FacultyDTO[]> {
+  const res = await fetch('/api/v1/faculties', { signal })
+  if (!res.ok) throw new Error(`Ошибка загрузки факультетов: ${res.status}`)
+  return await res.json()
 }
 
-export async function fetchScheduleWeek(signal?: AbortSignal): Promise<Week> {
-  const response = await fetch('/api/schedule', {
-    method: 'GET',
-    headers: { Accept: 'application/json' },
-    signal,
+export async function fetchGroups(
+  facultySlug: string,
+  course: number,
+  signal?: AbortSignal
+): Promise<string[]> {
+  const params = new URLSearchParams({
+    faculty: facultySlug,
+    course: String(course),
+  })
+  const res = await fetch(`/api/v1/groups?${params.toString()}`, { signal })
+  if (!res.ok) throw new Error(`Ошибка загрузки групп: ${res.status}`)
+  return await res.json()
+}
+
+export async function fetchScheduleWeek(
+  facultySlug: string,
+  filter: ScheduleFilter,
+  signal?: AbortSignal
+): Promise<Week> {
+  const params = new URLSearchParams({
+    faculty: facultySlug,
+    group: filter.group,
   })
 
-  if (!response.ok) {
-    throw new Error(`Ошибка загрузки расписания: ${response.status} ${response.statusText}`)
+  const res = await fetch(`/api/v1/schedule?${params.toString()}`, { signal })
+  if (!res.ok) {
+    if (res.status === 404) throw new Error(`Расписание для группы ${filter.group} не найдено`)
+    throw new Error(`Ошибка загрузки расписания: ${res.status}`)
   }
 
-  const data: RawScheduleResponse = await response.json()
-  const rawLessons = Array.isArray(data.lessons) ? data.lessons : []
+  const data: RawScheduleResponse = await res.json()
+  const rawDays = data.days ?? {}
 
-  const subjects = rawLessons.map(
-    (item) =>
-      new Subject(
-        item.pair_number,
-        item.time,
-        item.room,
-        item.subject,
-        item.teacher
-      )
-  )
+  // Маппим фильтр недели ('top' -> 'upper', 'bottom' -> 'lower')
+  const targetWeek = filter.week === 'top' ? 'upper' : 'lower'
 
-  const { shortName, fullName } = getTodayDayMeta()
-  const today = new Day(shortName, fullName, subjects)
+  const days = DAYS_ORDER.map(({ key, shortName, fullName }) => {
+    const pairs = rawDays[key] ?? []
 
-  return new Week([today])
+    // Фильтруем по выбранной неделе и подгруппе
+    const filteredPairs = pairs.filter((p) => {
+      const weekMatches = p.week_type === 'all' || p.week_type === targetWeek
+      const subgroupMatches =
+        filter.subgroup === 'all' ||
+        !p.subgroup ||
+        p.subgroup === 0 ||
+        String(p.subgroup) === filter.subgroup
+
+      return weekMatches && subgroupMatches
+    })
+
+    const subjects = filteredPairs.map(
+      (p) =>
+        new Subject(
+          p.pair,
+          p.time,
+          p.room,
+          p.type ? `${p.subject} (${p.type})` : p.subject,
+          p.teacher
+        )
+    )
+
+    return new Day(shortName, fullName, subjects)
+  })
+
+  return new Week(days)
 }

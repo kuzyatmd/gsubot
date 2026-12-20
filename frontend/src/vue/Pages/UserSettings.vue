@@ -1,6 +1,6 @@
-<!-- @/vue/Pages/UserSettingsPage.vue -->
+<!-- @/vue/Pages/UserSettings.vue -->
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import UsersIcon from '@/svg/user.svg'
 import CourseIcon from '@/svg/graduation-cap.svg'
 import { useUserSettingsStore, type SubgroupOption } from '@/ts/storage/userSettings'
@@ -17,10 +17,18 @@ const subgroupOptions: { value: SubgroupOption; label: string; short: string }[]
 const shortSubgroupLabel = computed(
   () => subgroupOptions.find((o) => o.value === settings.subgroup)?.short ?? ''
 )
+
+onMounted(() => {
+  settings.loadFaculties()
+})
 </script>
 
 <template>
   <div class="user-settings-page">
+    <header class="settings-page-header">
+      <h2>Настройки профиля</h2>
+    </header>
+
     <section class="group-selector-card">
       <!-- Шапка карточки с текущей сводкой -->
       <header class="card-header" @click="isExpanded = !isExpanded">
@@ -31,7 +39,10 @@ const shortSubgroupLabel = computed(
 
         <div class="header-right">
           <div class="summary-badge">
-            <strong>{{ settings.group }}</strong> · {{ settings.course }} курс · {{ shortSubgroupLabel }}
+            <strong>{{ settings.group || 'Не выбрана' }}</strong>
+            <template v-if="settings.group">
+              · {{ settings.course }} курс · {{ shortSubgroupLabel }}
+            </template>
           </div>
 
           <svg

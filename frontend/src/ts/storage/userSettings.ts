@@ -1,109 +1,106 @@
-// @ts/storage/userSettings.ts
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { ScheduleFilter, type WeekType } from '@/vue/Schedule/ScheduleFilter'
+import { appCache } from '@/ts/storage/localCache'
+import { fetchFaculties, fetchGroups, type FacultyDTO } from '@/ts/api/schedule'
 
 export type SubgroupOption = '1' | '2' | 'all'
 
-export interface FacultyData {
-  slug: string
-  name: string
-  courses: Record<number, string[]>
+interface SavedSettings {
+  facultySlug: string
+  course: number
+  group: string
+  subgroup: SubgroupOption
+  week: WeekType
 }
 
-const STORAGE_KEY = 'gsubot_user_filter'
-
-// Временные справочные данные факультетов и групп (потом можно подгружать с API)
-const FACULTIES_MOCK: FacultyData[] = [
-  {
-    slug: 'fmtp',
-    name: 'ФМиТП',
-    courses: {
-      1: ['ИТП-11', 'М-11', 'магИТП-1', 'ПИ-11', 'ПМ-11', 'ПРО-11', 'ЭК-11'],
-      2: ['ИТП-21', 'М-21', 'ПИ-21', 'ПМ-21', 'ПРО-21', 'ЭК-21'],
-      3: ['ИТП-31', 'М-31', 'ПИ-31', 'ПМ-31', 'ПРО-31'],
-      4: ['ИТП-41', 'М-41', 'ПИ-41', 'ПМ-41'],
-    },
-  },
-  {
-    slug: 'fpi',
-    name: 'ФПиИ',
-    courses: {
-      1: ['АС-11', 'ПО-11', 'ФИ-11'],
-      2: ['АС-21', 'ПО-21', 'ФИ-21'],
-      3: ['АС-31', 'ПО-31'],
-      4: ['АС-41', 'ПО-41'],
-    },
-  },
-  {
-    slug: 'ef',
-    name: 'Экономический',
-    courses: {
-      1: ['БУ-11', 'МН-11', 'ФК-11'],
-      2: ['БУ-21', 'МН-21', 'ФК-21'],
-      3: ['БУ-31', 'МН-31'],
-      4: ['БУ-41', 'МН-41'],
-    },
-  },
-]
+const SETTINGS_CACHE_KEY = 'user_settings'
+const FACULTIES_CACHE_KEY = 'faculties_list'
+const DICT_TTL_MS = 60 * 60 * 1000 // 1 час кэша для справочников
 
 export const useUserSettingsStore = defineStore('userSettings', () => {
-  const faculties = ref<FacultyData[]>(FACULTIES_MOCK)
+  // 1. Восстанавливаем настройки пользователя из LocalCache
+  const saved = appCache.get<SavedSettings>(SETTINGS_CACHE_KEY)
 
-  const facultySlug = ref<string>('fmtp')
-  const course = ref<number>(1)
-  const group = ref<string>('ИТП-11')
-  const subgroup = ref<SubgroupOption>('1')
-  const week = ref<WeekType>('bottom')
+  const facultySlug = ref<string>(saved?.facultySlug ?? '')
+  const course = ref<number>(saved?.course ?? 1)
+  const group = ref<string>(saved?.group ?? '')
+  const subgroup = ref<SubgroupOption>(saved?.subgroup ?? '1')
+  const week = ref<WeekType>(saved?.week ?? 'top')
 
-  // Восстановление сохранённого выбора из localStorage
-  const saved = localStorage.getItem(STORAGE_KEY)
-  if (saved) {
-    try {
-      const parsed = JSON.parse(saved)
-      if (parsed.facultySlug) facultySlug.value = parsed.facultySlug
-      if (parsed.course) course.value = parsed.course
-      if (parsed.group) group.value = parsed.group
-      if (parsed.subgroup) subgroup.value = parsed.subgroup
-      if (parsed.week) week.value = parsed.week
-    } catch { }
-  }
+  // 2. Справочники с кэшированием
+  const faculties = ref<FacultyDTO[]>(appCache.get<FacultyDTO[]>(FACULTIES_CACHE_KEY) ?? [])
+  const initialGroupsKey =
+    facultySlug.value && course.value ? `groups:${facultySlug.value}:${course.value}` : ''
+  const availableGroups = ref<string[]>(
+    initialGroupsKey ? (appCache.get<string[]>(initialGroupsKey) ?? []) : []
+  )
+  const isLoadingMeta = ref(false)
 
   const currentFaculty = computed(
     () => faculties.value.find((f) => f.slug === facultySlug.value) ?? faculties.value[0]
   )
 
-  const availableCourses = computed(() =>
-    Object.keys(currentFaculty.value.courses).map(Number)
-  )
+  const availableCourses = computed(() => currentFaculty.value?.courses ?? [])
 
-  const availableGroups = computed(
-    () => currentFaculty.value.courses[course.value] ?? []
-  )
-
-  // Экземпляр вашего класса ScheduleFilter для передачи в запросы расписания
   const filter = computed(
     () => new ScheduleFilter(course.value, group.value, subgroup.value, week.value)
   )
 
-  function setFaculty(slug: string) {
+  // Загрузка списка факультетов (из кэша или API)
+  async function loadFaculties() {
+    if (faculties.value.length === 0) {
+      isLoadingMeta.value = true
+    }
+    try {
+      const fresh = await fetchFaculties()
+      faculties.value = fresh
+      appCache.set(FACULTIES_CACHE_KEY, fresh, DICT_TTL_MS)
+
+      if (!facultySlug.value || !fresh.some((f) => f.slug === facultySlug.value)) {
+        facultySlug.value = fresh[0]?.slug ?? ''
+      }
+      await loadGroupsForCurrentSelection()
+    } finally {
+      isLoadingMeta.value = false
+    }
+  }
+
+  // Загрузка списка групп для выбранного факультета и курса (с кэшем по ключу)
+  async function loadGroupsForCurrentSelection() {
+    if (!facultySlug.value) return
+
+    const cacheKey = `groups:${facultySlug.value}:${course.value}`
+    const cachedGroups = appCache.get<string[]>(cacheKey)
+    if (cachedGroups) {
+      availableGroups.value = cachedGroups
+    }
+
+    try {
+      const freshGroups = await fetchGroups(facultySlug.value, course.value)
+      availableGroups.value = freshGroups
+      appCache.set(cacheKey, freshGroups, DICT_TTL_MS)
+
+      if (!group.value || !freshGroups.includes(group.value)) {
+        group.value = freshGroups[0] ?? ''
+      }
+    } catch {
+      // Если бэкенд временно недоступен, остаёмся на данных из кэша
+    }
+  }
+
+  async function setFaculty(slug: string) {
     facultySlug.value = slug
     const courses = availableCourses.value
     if (!courses.includes(course.value)) {
       course.value = courses[0] ?? 1
     }
-    const groups = availableGroups.value
-    if (!groups.includes(group.value)) {
-      group.value = groups[0] ?? ''
-    }
+    await loadGroupsForCurrentSelection()
   }
 
-  function setCourse(newCourse: number) {
+  async function setCourse(newCourse: number) {
     course.value = newCourse
-    const groups = availableGroups.value
-    if (!groups.includes(group.value)) {
-      group.value = groups[0] ?? ''
-    }
+    await loadGroupsForCurrentSelection()
   }
 
   function setGroup(newGroup: string) {
@@ -118,22 +115,18 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     week.value = newWeek
   }
 
-  // Автосохранение при любом изменении
+  // Автосохранение выбранных настроек пользователя в LocalCache
   watch(
     [facultySlug, course, group, subgroup, week],
     () => {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          facultySlug: facultySlug.value,
-          course: course.value,
-          group: group.value,
-          subgroup: subgroup.value,
-          week: week.value,
-        })
-      )
-    },
-    { deep: true }
+      appCache.set<SavedSettings>(SETTINGS_CACHE_KEY, {
+        facultySlug: facultySlug.value,
+        course: course.value,
+        group: group.value,
+        subgroup: subgroup.value,
+        week: week.value,
+      })
+    }
   )
 
   return {
@@ -146,7 +139,9 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     currentFaculty,
     availableCourses,
     availableGroups,
+    isLoadingMeta,
     filter,
+    loadFaculties,
     setFaculty,
     setCourse,
     setGroup,
