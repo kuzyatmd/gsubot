@@ -19,7 +19,7 @@ COPY configs/backend/entrypoint.sh /app/configs/backend/entrypoint.sh
 COPY configs/backend/healthcheck.sh /app/configs/backend/healthcheck.sh
 
 RUN chmod +x /app/configs/backend/entrypoint.sh /app/configs/backend/healthcheck.sh \
-    && mkdir -p /app/storage/schedules /app/storage/input
+    && mkdir -p /app/storage/schedules /app/storage/input /app/storage/raw /app/storage/state
 
 EXPOSE 8080
 HEALTHCHECK --interval=10s --timeout=3s --retries=3 CMD ["/app/configs/backend/healthcheck.sh"]

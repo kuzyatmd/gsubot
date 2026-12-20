@@ -39,17 +39,18 @@ func Slug(s string) string {
 	return strings.Trim(b.String(), "-")
 }
 
-type facultyInfo struct {
+// FacultyInfo is a catalog entry used by the xlsx parser.
+type FacultyInfo struct {
 	Slug  string
 	Short string
 	Full  string
 	Keys  []string
 }
 
-var facultyCatalog = []facultyInfo{
+var FacultyCatalog = []FacultyInfo{
 	{Slug: "fmtp", Short: "ФМиТП", Full: "Факультет математики и технологий программирования", Keys: []string{"математики и технологий программирования", "фмитп", "fmtp", "матфак"}},
 	{Slug: "bio", Short: "Биофак", Full: "Биологический факультет", Keys: []string{"биологический факультет", "биофак"}},
-	{Slug: "phys", Short: "ФФиИТ", Full: "Факультет физики и информационных технологий", Keys: []string{"физики и информационных технологий", "ффиит"}},
+	{Slug: "ffit", Short: "ФФиИТ", Full: "Факультет физики и информационных технологий", Keys: []string{"физики и информационных технологий", "ффиит", "физики и ит", "ffit", "phys"}},
 	{Slug: "phil", Short: "Филфак", Full: "Филологический факультет", Keys: []string{"филологический факультет", "филфак"}},
 	{Slug: "psych", Short: "ФПиП", Full: "Факультет психологии и педагогики", Keys: []string{"психологии и педагогики"}},
 	{Slug: "hist", Short: "ФИМК", Full: "Факультет истории и межкультурных коммуникаций", Keys: []string{"истории и межкультурных коммуникаций"}},
@@ -60,17 +61,17 @@ var facultyCatalog = []facultyInfo{
 	{Slug: "sport", Short: "ФФК", Full: "Факультет физической культуры", Keys: []string{"физической культуры"}},
 }
 
-func lookupFaculty(text, hint string) facultyInfo {
+func LookupFaculty(text, hint string) FacultyInfo {
 	blob := strings.ToLower(strings.TrimSpace(text + " " + hint))
 	if hint != "" {
 		h := strings.ToLower(strings.TrimSpace(hint))
-		for _, f := range facultyCatalog {
+		for _, f := range FacultyCatalog {
 			if f.Slug == h {
 				return f
 			}
 		}
 	}
-	for _, f := range facultyCatalog {
+	for _, f := range FacultyCatalog {
 		if containsAny(blob, f.Keys) || strings.Contains(blob, strings.ToLower(f.Full)) {
 			return f
 		}
@@ -86,7 +87,7 @@ func lookupFaculty(text, hint string) facultyInfo {
 	if slug == "" {
 		slug = "unknown"
 	}
-	return facultyInfo{Slug: slug, Short: name, Full: name}
+	return FacultyInfo{Slug: slug, Short: name, Full: name}
 }
 
 func containsAny(blob string, keys []string) bool {
@@ -105,18 +106,13 @@ func extractFacultyName(text string) string {
 			rest := strings.TrimSpace(text[i+len(prefix):])
 			rest = strings.Trim(rest, " \t\n\r.,;")
 			if rest != "" {
-				return collapseSpace(rest)
+				return collapseFacultySpace(rest)
 			}
 		}
 	}
 	return ""
 }
 
-func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if strings.TrimSpace(v) != "" {
-			return v
-		}
-	}
-	return ""
+func collapseFacultySpace(s string) string {
+	return strings.Join(strings.Fields(s), " ")
 }

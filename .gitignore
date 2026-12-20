@@ -35,5 +35,8 @@ logs/
 !/storage/schedules/.gitkeep
 /storage/input/**
 !/storage/input/.gitkeep
+/storage/raw/master.yaml
+/storage/state/**
+!/storage/state/.gitkeep
 ~$*.xlsx
 ~$*.xls

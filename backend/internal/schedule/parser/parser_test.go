@@ -1,4 +1,4 @@
-package schedule
+package parser
 
 import (
 	"fmt"
@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/xuri/excelize/v2"
+
+	"gsubot/internal/schedule"
 )
 
 func TestParseLessonCell(t *testing.T) {
@@ -117,7 +119,7 @@ func TestParseWorkbookMergedWeeksAndEmptyPairs(t *testing.T) {
 		t.Fatalf("groups=%d want 2", len(groups))
 	}
 
-	var po GroupSchedule
+	var po schedule.GroupSchedule
 	for _, g := range groups {
 		if g.Group == "ПО-21" {
 			po = g
@@ -133,7 +135,7 @@ func TestParseWorkbookMergedWeeksAndEmptyPairs(t *testing.T) {
 		t.Fatal("expected monday lessons")
 	}
 
-	var all, upper, lower *Lesson
+	var all, upper, lower *schedule.Lesson
 	for i := range po.Days.Monday {
 		l := &po.Days.Monday[i]
 		switch {
@@ -188,7 +190,7 @@ func TestParseRealFMTPFixture(t *testing.T) {
 	if len(groups) < 10 {
 		t.Fatalf("expected many groups, got %d", len(groups))
 	}
-	var itp GroupSchedule
+	var itp schedule.GroupSchedule
 	for _, g := range groups {
 		if g.Group == "ИТП-21" {
 			itp = g
@@ -224,7 +226,7 @@ func TestParseRealFMTPFixture(t *testing.T) {
 		t.Fatalf("expected at least one lower-week lesson for ИТП-21 monday: %+v", itp.Days.Monday)
 	}
 
-	var itp11 GroupSchedule
+	var itp11 schedule.GroupSchedule
 	for _, g := range groups {
 		if g.Group == "ИТП-11" {
 			itp11 = g
@@ -246,9 +248,9 @@ func TestParseRealFMTPFixture(t *testing.T) {
 	}
 }
 
-func assertNoDuplicateLessons(t *testing.T, sched GroupSchedule) {
+func assertNoDuplicateLessons(t *testing.T, sched schedule.GroupSchedule) {
 	t.Helper()
-	days := map[string][]Lesson{
+	days := map[string][]schedule.Lesson{
 		"monday": sched.Days.Monday, "tuesday": sched.Days.Tuesday, "wednesday": sched.Days.Wednesday,
 		"thursday": sched.Days.Thursday, "friday": sched.Days.Friday, "saturday": sched.Days.Saturday,
 		"sunday": sched.Days.Sunday,

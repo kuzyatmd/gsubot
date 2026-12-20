@@ -6,12 +6,13 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"gsubot/schedule"
+	"gsubot/internal/schedule"
+	"gsubot/internal/schedule/repo"
 )
 
 func TestHandlers(t *testing.T) {
 	dir := t.TempDir()
-	store := schedule.NewStore(dir)
+	store := repo.NewStore(dir)
 	item := schedule.GroupSchedule{
 		Faculty:     "Факультет математики и технологий программирования",
 		FacultySlug: "fmtp",
@@ -21,7 +22,7 @@ func TestHandlers(t *testing.T) {
 		Days: schedule.Days{
 			Monday: []schedule.Lesson{{
 				Pair: 1, Time: "09:00-10:35", WeekType: "all",
-				Subject: "Алгоритмы и структуры данных", Type: "Лекция",
+				Subject: "Алгоритмы и структуры данных", Type: "лк",
 				Teacher: "Иванов И.И.", Room: "4-205",
 			}},
 		},
@@ -37,6 +38,7 @@ func TestHandlers(t *testing.T) {
 	mux.HandleFunc("GET /api/v1/groups", srv.Groups)
 	mux.HandleFunc("GET /api/v1/schedule", srv.Schedule)
 	mux.HandleFunc("POST /api/v1/internal/update", srv.Update)
+	mux.HandleFunc("POST /api/v1/admin/sync", srv.Sync)
 
 	t.Run("health", func(t *testing.T) {
 		rec := httptest.NewRecorder()
@@ -113,6 +115,14 @@ func TestHandlers(t *testing.T) {
 	t.Run("update forbidden", func(t *testing.T) {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/internal/update", nil))
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("status=%d", rec.Code)
+		}
+	})
+
+	t.Run("admin sync forbidden", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/admin/sync", nil))
 		if rec.Code != http.StatusForbidden {
 			t.Fatalf("status=%d", rec.Code)
 		}

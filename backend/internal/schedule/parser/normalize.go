@@ -1,4 +1,4 @@
-package schedule
+package parser
 
 import (
 	"regexp"
@@ -254,7 +254,9 @@ func detectLessonType(subject, room, raw string) string {
 		return "Лабораторная"
 	case strings.Contains(blob, "лекц"):
 		return "Лекция"
-	case strings.Contains(blob, "практ") || strings.Contains(blob, "семинар"):
+	case strings.Contains(blob, "семинар"):
+		return "Семинар"
+	case strings.Contains(blob, "практ"):
 		return "Практика"
 	}
 	roomLower := strings.ToLower(strings.TrimSpace(room))
