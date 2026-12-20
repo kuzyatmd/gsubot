@@ -1,13 +1,16 @@
+// @/css/ThemeButton.scss
+@use '@/css/main.scss' as *;
+
 .theme-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 40px;
   height: 40px;
-  padding: 8px; // задаёт размер самой иконки (40 - 8*2 = 24px)
+  padding: 8px;
   border: 1px solid transparent;
   border-radius: 8px;
-  background-color: transparent;
+  background-color: theme(bg-2);
   color: theme(text-main);
   cursor: pointer;
   transition:
@@ -17,7 +20,8 @@
     transform 0.1s ease;
 
   &:hover {
-    border-color: theme(accent);
+    background-color: theme(bg-hover);
+    // border-color: theme(accent);
     color: theme(accent);
   }
 

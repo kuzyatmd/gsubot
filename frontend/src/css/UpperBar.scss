@@ -1,17 +1,40 @@
 // @/css/UpperBar.scss
-@use '@/css/main.scss';
+@use '@/css/main.scss' as *;
 
 $upperbar-size: 10%;
+
 #upperbar {
   position: absolute;
-  // позиция
+  top: 0;
   left: 0;
+  box-sizing: border-box;
 
-  // размеры
   width: 100%;
   height: $upperbar-size;
-  transform: translate(0, 0);
+  padding: 0 24px;
 
-  // цвета
-  background: theme(bg-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+
+  background: theme(bg-1);
+  border-bottom: 1px solid theme(border);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+
+  .bar-left,
+  .bar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .nav-icon-btn {
+    @include icon-button();
+
+    &.active {
+      border-color: theme(accent);
+      color: theme(accent);
+    }
+  }
 }
