@@ -18,7 +18,13 @@ function hydrateWeek(raw: Week | null): Week | null {
         d.shortName,
         d.fullName,
         (d.subjects ?? []).map(
-          (s) => new Subject(s.num, s.time, s.room, s.subject, s.teacher)
+          (s) =>
+            new Subject(s.num, s.time, s.room, s.subject, s.teacher, {
+              type: s.type,
+              canceled: s.canceled,
+              cancelReason: s.cancelReason,
+              overrideReason: s.overrideReason,
+            })
         )
       )
   )
@@ -102,8 +108,8 @@ export function useSchedulePage() {
         settings.filter,
         abortController.signal
       )
-      appCache.set(cacheKey, freshWeek, SCHEDULE_TTL_MS)
-      applyLoadedWeek(freshWeek)
+      appCache.set(cacheKey, fresh.week, SCHEDULE_TTL_MS)
+      applyLoadedWeek(fresh.week)
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
         // Показываем ошибку только если в кэше вообще ничего не было
