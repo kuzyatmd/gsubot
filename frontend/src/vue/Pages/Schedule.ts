@@ -51,6 +51,9 @@ export function useSchedulePage() {
   }
 
   function applyLoadedWeek(loadedWeek: Week) {
+    if (!loadedWeek || !Array.isArray(loadedWeek.days)) return
+    weekData.value = loadedWeek
+
     weekData.value = loadedWeek
     if (
       loadedWeek.days.length > 0 &&
@@ -100,7 +103,7 @@ export function useSchedulePage() {
 
     // 3. Запрашиваем свежие данные с бэкенда
     try {
-      const fresh = await fetchScheduleWeek(
+      const { week: freshWeek } = await fetchScheduleWeek(
         settings.facultySlug,
         settings.filter,
         abortController.signal
